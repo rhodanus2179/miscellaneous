@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>調達資料ダウンローダー 設定</title><link rel="stylesheet" href="style.css"></head>
+<body><main><h1>調達資料ダウンローダー</h1><p>連絡先はこのChromeプロファイルに保存されます。開始ボタンを押すと、設定した情報をGEPSへ送信します。</p>
+<form id="settings">
+<label>商号又は名称<input name="companyName" required maxlength="60" autocomplete="organization"></label>
+<p class="hint">登記上の名称と所属部署名を入力してください。</p>
+<label>氏名<input name="name" required maxlength="36" autocomplete="name"></label>
+<label>電話番号<input name="telephoneNum" type="tel" required maxlength="15" autocomplete="tel"></label>
+<label>メールアドレス<input name="mailAddress" type="email" required maxlength="256" autocomplete="email"></label>
+<label class="check"><input name="notify" type="checkbox" checked> 訂正・取消時の更新通知メールを希望する</label>
+<div class="actions"><button type="submit">保存</button><button type="button" id="clear" class="secondary">連絡先を削除</button></div>
+<p id="status" role="status"></p>
+</form><p class="hint">外部の独自サーバー・同期ストレージは使用しません。ローカル保存は暗号化を保証するものではありません。</p></main><script src="options.js"></script></body></html>
