@@ -2,7 +2,7 @@
 // All selectors are derived from the supplied HTML; no session tokens are copied.
 function pageStep(stage, args, act) {
   const norm = s => String(s ?? "").normalize("NFKC").replace(/\s+/gu,"").trim();
-  const strip = s => String(s ?? "").trim().replace(/\s*(?:\[[^\[\]]*(?:方式|競争入札|企画競争|随意契約)[^\[\]]*\]|［[^［］]*(?:方式|競争入札|企画競争|随意契約)[^［］]*］|【[^【】]*(?:方式|競争入札|企画競争|随意契約)[^【】]*】|[（(][^()（）]*(?:方式|競争入札|企画競争|随意契約)[^()（）]*[）)])\s*$/u,"").trim();
+  const strip = s => String(s ?? "").trim().replace(/\s*(?:\[[^\[\]]*(?:方式|競争入札|企画競争|随意契約)[^\[\]]*\]|［[^［］]*(?:方式|競争入札|企画競争|随意契約)[^［］]*］|〔[^〔〕]*(?:方式|競争入札|企画競争|随意契約)[^〔〕]*〕|【[^【】]*(?:方式|競争入札|企画競争|随意契約)[^【】]*】|[（(][^()（）]*(?:方式|競争入札|企画競争|随意契約)[^()（）]*[）)])\s*$/u,"").trim();
   const same = s => norm(strip(s)) === norm(args.query);
   const txt = el => el?.textContent?.trim() ?? "";
   const q = s => document.querySelector(s);
@@ -34,14 +34,21 @@ function pageStep(stage, args, act) {
     if (!portal || title !== "調達情報の検索" || !q("h3.search-result")) return wait();
     const rows = [...document.querySelectorAll("table.main-summit-info > tbody > tr")];
     const matches = rows.filter(row => same(txt(row.querySelector('td[id$="/articleNm"]'))) && norm(txt(row.querySelector('td[id$="/procurementOrgan"]'))) === "環境省");
-    const exact = matches.filter(row => norm(txt(row.querySelector('td[id$="/articleNm"]'))) === norm(args.title));
-    const candidates = exact.length ? exact : matches;
-    if (candidates.length !== 1) return err(candidates.length ? "一致する案件が複数あります。" : "一致する公開中の環境省案件が見つかりません。");
+    // A cancelled row may retain its original public notice link.
+    const cancelled = row => !!row.querySelector('td[id$="/procurementImplementNoticeBean"] .torikesi') ||
+      [...row.querySelectorAll('td[id$="/procurementImplementNoticeBean"] a, td[id$="/procurementImplementNoticeBean"] button')]
+        .some(el => /^(?:取消|取り消し|取消し)(?:公告|公示)$/.test(norm(txt(el) || el.value)));
+    const live = matches.filter(row => !cancelled(row));
+    if (matches.length && !live.length) return err("一致する案件はすべて取消済みです。再公告が見つかりません。");
+    const exact = live.filter(row => norm(txt(row.querySelector('td[id$="/articleNm"]'))) === norm(args.title));
+    const candidates = exact.length ? exact : live;
+    if (candidates.length !== 1) return err(candidates.length ? "取消済み案件を除いても一致する案件が複数あります。" : "一致する公開中の環境省案件が見つかりません。");
     const row = candidates[0];
     const links = [...row.querySelectorAll('td[id$="/procurementImplementNoticeBean"] a.koukoku.info-button')].filter(a => txt(a)==="公示本文");
     if (links.length !== 1) return err("公示本文を一意に特定できません。");
     const number = txt(row.querySelector('td[id$="/procurementItemNo"]'));
     if (!/^\d+$/.test(number)) return err("調達案件番号を確認できません。");
+    if (act && args.expectedNumber && number !== args.expectedNumber) return err("操作前に対象案件が変化しました。");
     if (act) links[0].click();
     return ready({number});
   }

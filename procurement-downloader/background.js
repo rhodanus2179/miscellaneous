@@ -3,7 +3,7 @@ const SEARCH = "https://www.p-portal.go.jp/pps-web-biz/UAA01/OAA0101";
 const ORDER = ["search","results","detail","method","input","confirm","download","awaiting","downloading"];
 const LABEL = {search:"検索画面を開いています",results:"案件を検索中",detail:"公示本文を取得中",method:"連絡先入力方法を選択中",input:"連絡先を入力中",confirm:"連絡先を照合中",download:"添付資料を確認中",awaiting:"Chromeのダウンロード開始待ち",downloading:"ダウンロード中",done:"保存完了",error:"停止",cancelled:"中止"};
 const fields = ["companyName","name","telephoneNum","mailAddress"];
-const strip = s => String(s ?? "").trim().replace(/\s*(?:\[[^\[\]]*(?:方式|競争入札|企画競争|随意契約)[^\[\]]*\]|［[^［］]*(?:方式|競争入札|企画競争|随意契約)[^［］]*］|【[^【】]*(?:方式|競争入札|企画競争|随意契約)[^【】]*】|[（(][^()（）]*(?:方式|競争入札|企画競争|随意契約)[^()（）]*[）)])\s*$/u,"").trim();
+const strip = s => String(s ?? "").trim().replace(/\s*(?:\[[^\[\]]*(?:方式|競争入札|企画競争|随意契約)[^\[\]]*\]|［[^［］]*(?:方式|競争入札|企画競争|随意契約)[^［］]*］|〔[^〔〕]*(?:方式|競争入札|企画競争|随意契約)[^〔〕]*〕|【[^【】]*(?:方式|競争入札|企画競争|随意契約)[^【】]*】|[（(][^()（）]*(?:方式|競争入札|企画競争|随意契約)[^()（）]*[）)])\s*$/u,"").trim();
 const active = j => j && ORDER.includes(j.stage);
 let queue = Promise.resolve();
 function serial(fn) {
@@ -49,7 +49,7 @@ async function run(tabId) {
   if(!plan.ready) return;
   const old=j;
   const extra={currentTab:tabId};
-  if(plan.number) extra.number=plan.number;
+  if(plan.number) {extra.number=plan.number;args.expectedNumber=plan.number;}
   const stage=ORDER[ORDER.indexOf(j.stage)+1];
   await next(j,stage,extra);
   // Stage is persisted before navigation, so reloading cannot repeat a submission.
